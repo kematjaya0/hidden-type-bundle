@@ -10,6 +10,8 @@ use Symfony\Component\PropertyInfo\PropertyInfoExtractor;
 
 /**
  * @author Nur Hidayatullah <kematjaya0@gmail.com>
+ *
+ * @implements DataTransformerInterface<mixed, mixed>
  */
 abstract class Transformer implements DataTransformerInterface
 {
@@ -17,13 +19,16 @@ abstract class Transformer implements DataTransformerInterface
      * @param class-string $class
      */
     public function __construct(
-        protected ManagerRegistry $registry,
-        protected string $class,
-        protected string $property = 'id',
+        protected readonly ManagerRegistry $registry,
+        protected readonly string $class,
+        protected readonly string $property = 'id',
     ) {
         $this->validate();
     }
 
+    /**
+     * @return ObjectRepository<object>
+     */
     protected function getRepository(): ObjectRepository
     {
         return $this->registry->getRepository($this->getClass());

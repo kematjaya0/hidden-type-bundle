@@ -19,11 +19,14 @@ class HiddenEntityType extends HiddenType
 
     public function buildForm(FormBuilderInterface $builder, array $options): void
     {
-        $builder->addModelTransformer(new ObjectToIdTransformer(
+        $transformer = new ObjectToIdTransformer(
             $this->registry,
             $options['class'],
-            $options['property'],
-        ));
+            $options['property'] ?? 'id',
+            $options['multiple'],
+        );
+
+        $builder->addModelTransformer($transformer);
     }
 
     public function configureOptions(OptionsResolver $resolver): void
@@ -47,8 +50,4 @@ class HiddenEntityType extends HiddenType
         return HiddenType::class;
     }
 
-    public function getName(): string
-    {
-        return 'hidden_entity';
-    }
 }
