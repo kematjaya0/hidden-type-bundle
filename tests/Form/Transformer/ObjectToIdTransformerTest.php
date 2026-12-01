@@ -2,77 +2,46 @@
 
 namespace Kematjaya\HiddenTypeBundle\Tests\Form\Transformer;
 
+use Doctrine\Persistence\ManagerRegistry;
+use Doctrine\Persistence\ObjectRepository;
 use Kematjaya\HiddenTypeBundle\DataTransformer\ObjectToIdTransformer;
 use Kematjaya\HiddenTypeBundle\Tests\Model\ObjectTest;
 use PHPUnit\Framework\TestCase;
-use Exception;
-use Doctrine\Persistence\ObjectRepository;
-use Doctrine\Persistence\ManagerRegistry;
 
-/**
- * @author Nur Hidayatullah <kematjaya0@gmail.com>
- */
-class ObjectToIdTransformerTest extends TestCase 
+class ObjectToIdTransformerTest extends TestCase
 {
-    public function testValidTransformation()
+    private function transformer(?ObjectTest $result = null): ObjectToIdTransformer
     {
-        $object = (new ObjectTest())->setName("test");
-        
-        $objectRepository = $this->createConfiguredMock(ObjectRepository::class, [
-            'findOneBy' => $object
-        ]);
-        
-        $registry = $this->createConfiguredMock(ManagerRegistry::class, [
-            'getRepository' => $objectRepository,
-        ]);
-        
-        $transformer = new ObjectToIdTransformer($registry, ObjectTest::class, 'name');
+        $repository = $this->createStub(ObjectRepository::class);
+        $repository->method('findOneBy')->willReturn($result);
+        $registry = $this->createStub(ManagerRegistry::class);
+        $registry->method('getRepository')->willReturn($repository);
 
-        $transformed = $transformer->transform($object);
-        $reversed    = $transformer->reverseTransform('test');
-
-        self::assertEquals('test', $transformed);
-        self::assertEquals($object, $reversed);
+        return new ObjectToIdTransformer($registry, ObjectTest::class, 'name');
     }
-    
-    public function testInvalidValidTransformation()
+
+    public function testTransformsAndReverseTransforms(): void
     {
         $object = (new ObjectTest())->setName('test');
+        $transformer = $this->transformer($object);
 
-        // mock any dependencies
-        $objectRepository = $this->createConfiguredMock(ObjectRepository::class, [
-            'findOneBy' => null
-        ]);
-
-        $registry = $this->createConfiguredMock(ManagerRegistry::class, [
-            'getRepository' => $objectRepository,
-        ]);
-
-        $transformer = new ObjectToIdTransformer($registry, ObjectTest::class, 'name');
-
-        $this->expectException(Exception::class);
-        
-        $transformed = $transformer->transform($object);
-        $reversed    = $transformer->reverseTransform('test');
-
-        self::assertEquals('test', $transformed);
-        self::assertEquals(null, $reversed);
+        self::assertSame('test', $transformer->transform($object));
+        self::assertSame($object, $transformer->reverseTransform('test'));
+        self::assertNull($transformer->transform(null));
+        self::assertNull($transformer->transform(new \stdClass()));
+        self::assertNull($transformer->reverseTransform(null));
     }
-    
-    public function testInvalidProperty(): void
+
+    public function testRejectsUnknownEntityAndProperty(): void
     {
-        $object = (new ObjectTest())->setName('test');
+        $this->expectException(\Exception::class);
+        $this->transformer()->reverseTransform('missing');
+    }
 
-        // mock any dependencies
-        $objectRepository = $this->createConfiguredMock(ObjectRepository::class, [
-            'findOneBy' => null
-        ]);
-
-        $registry = $this->createConfiguredMock(ManagerRegistry::class, [
-            'getRepository' => $objectRepository,
-        ]);
-
-        $this->expectException(Exception::class);
+    public function testRejectsMissingProperty(): void
+    {
+        $registry = $this->createStub(ManagerRegistry::class);
+        $this->expectException(\Exception::class);
         new ObjectToIdTransformer($registry, ObjectTest::class, 'id');
     }
 }

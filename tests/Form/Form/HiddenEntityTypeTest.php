@@ -10,10 +10,12 @@ use Kematjaya\HiddenTypeBundle\Type\HiddenDateTimeType;
 use Kematjaya\HiddenTypeBundle\Tests\Model\ObjectTest;
 use Doctrine\Persistence\ObjectRepository;
 use Doctrine\Persistence\ManagerRegistry;
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 
 /**
  * @author Nur Hidayatullah <kematjaya0@gmail.com>
  */
+#[AllowMockObjectsWithoutExpectations]
 class HiddenEntityTypeTest extends TypeTestCase
 {
     
@@ -34,13 +36,11 @@ class HiddenEntityTypeTest extends TypeTestCase
         $object = (new ObjectTest())->setName('test');
 
         // mock any dependencies
-        $objectRepository = $this->createConfiguredMock(ObjectRepository::class, [
-            'findOneBy' => $object
-        ]);
+        $objectRepository = $this->createStub(ObjectRepository::class);
+        $objectRepository->method('findOneBy')->willReturn($object);
 
-        $this->registry = $this->createConfiguredMock(ManagerRegistry::class, [
-            'getRepository' => $objectRepository,
-        ]);
+        $this->registry = $this->createStub(ManagerRegistry::class);
+        $this->registry->method('getRepository')->willReturn($objectRepository);
 
         $this->testObject = $object;
 
